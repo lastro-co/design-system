@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { CheckIcon } from "@/components/icons.v2";
 import { WaveformRecorder } from "./WaveformRecorder";
 
 // biome-ignore lint/suspicious/noEmptyBlockStatements: Storybook action placeholder
@@ -77,6 +78,18 @@ export const MaxDuration: Story = {
     autoStart: true,
     loading: false,
     maxDuration: 15,
+    onCancel: noop,
+    onSend: noopBlob,
+  },
+};
+
+export const CustomSendIcon: Story = {
+  args: {
+    autoStart: true,
+    loading: false,
+    maxDuration: 15,
+    sendIcon: <CheckIcon className="text-white" />,
+    sendLabel: "Concluir gravação",
     onCancel: noop,
     onSend: noopBlob,
   },

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * Formats seconds into MM:SS format
  * @param seconds Duration in seconds
@@ -59,6 +61,13 @@ export interface WaveformRecorderProps extends WaveformProps {
   maxDuration?: number;
   /** Called right before `onSend` when the stop came from `maxDuration` */
   onMaxDurationReached?: () => void;
+  /**
+   * Icon of the primary (purple) button, which stops the recording and hands
+   * the blob to `onSend`. Defaults to the send icon.
+   */
+  sendIcon?: ReactNode;
+  /** Accessible name of the primary button. Defaults to "Enviar áudio" */
+  sendLabel?: string;
 }
 
 export interface WaveformPlayerProps extends WaveformProps {

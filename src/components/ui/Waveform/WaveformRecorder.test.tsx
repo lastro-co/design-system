@@ -113,6 +113,21 @@ describe("WaveformRecorder", () => {
       expect(screen.getByText("0:05")).toBeVisible();
     });
 
+    it("renders a custom icon and label on the primary button", () => {
+      render(
+        <WaveformRecorder
+          {...defaultProps}
+          sendIcon={<svg data-testid="custom-send-icon" />}
+          sendLabel="Concluir gravação"
+        />
+      );
+      const button = screen.getByRole("button", { name: "Concluir gravação" });
+      expect(button).toContainElement(screen.getByTestId("custom-send-icon"));
+      expect(
+        screen.queryByRole("button", { name: "Enviar áudio" })
+      ).not.toBeInTheDocument();
+    });
+
     it("applies custom className to the outer wrapper", () => {
       const { container } = render(
         <WaveformRecorder {...defaultProps} className="custom-recorder" />

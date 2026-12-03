@@ -21,6 +21,8 @@ export function WaveformRecorder({
   onCancel,
   onMaxDurationReached,
   onSend,
+  sendIcon,
+  sendLabel = "Enviar áudio",
 }: WaveformRecorderProps) {
   const {
     containerRef,
@@ -121,7 +123,7 @@ export function WaveformRecorder({
       </IconButton>
 
       <IconButton
-        aria-label="Enviar áudio"
+        aria-label={sendLabel}
         className="size-[36px]"
         disabled={loading || (!isRecording && !isPaused)}
         onClick={handleSend}
@@ -132,7 +134,9 @@ export function WaveformRecorder({
         {loading ? (
           <Spinner color="purple-800" size="md" />
         ) : (
-          <SendIcon className="cursor-pointer text-white transition-all duration-200 ease-out" />
+          (sendIcon ?? (
+            <SendIcon className="cursor-pointer text-white transition-all duration-200 ease-out" />
+          ))
         )}
       </IconButton>
     </div>
