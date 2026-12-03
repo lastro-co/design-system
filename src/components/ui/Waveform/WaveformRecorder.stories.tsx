@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { CheckIcon } from "@/components/icons.v2";
 import { WaveformRecorder } from "./WaveformRecorder";
 
 // biome-ignore lint/suspicious/noEmptyBlockStatements: Storybook action placeholder
@@ -22,6 +23,11 @@ const meta: Meta<typeof WaveformRecorder> = {
     loading: {
       control: "boolean",
       description: "Whether the audio is being sent/uploaded",
+    },
+    maxDuration: {
+      control: "number",
+      description:
+        "Maximum recording length in seconds. Recording stops and onSend fires on reaching it",
     },
     className: {
       control: "text",
@@ -62,6 +68,28 @@ export const Loading: Story = {
   args: {
     autoStart: true,
     loading: true,
+    onCancel: noop,
+    onSend: noopBlob,
+  },
+};
+
+export const MaxDuration: Story = {
+  args: {
+    autoStart: true,
+    loading: false,
+    maxDuration: 15,
+    onCancel: noop,
+    onSend: noopBlob,
+  },
+};
+
+export const CustomSendIcon: Story = {
+  args: {
+    autoStart: true,
+    loading: false,
+    maxDuration: 15,
+    sendIcon: <CheckIcon className="text-white" />,
+    sendLabel: "Concluir gravação",
     onCancel: noop,
     onSend: noopBlob,
   },

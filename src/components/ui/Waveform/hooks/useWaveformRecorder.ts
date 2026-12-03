@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WaveformConfig } from "../types";
-import { DEFAULT_WAVEFORM_CONFIG } from "../types";
+import { DEFAULT_WAVEFORM_CONFIG, isDurationLimit } from "../types";
 import { getBestAudioMimeType } from "../utils";
 
 type RecordingState = "idle" | "recording" | "paused";
 
+const MS_PER_SECOND = 1000;
+
 interface UseWaveformRecorderOptions {
   config?: WaveformConfig;
   autoStart?: boolean;
+  maxDuration?: number;
+  onMaxDurationReached?: () => void;
   onRecordEnd?: (blob: Blob) => void;
   onError?: (error: Error) => void;
 }
@@ -62,6 +66,8 @@ function teardownRecord(record: {
 export function useWaveformRecorder({
   config = {},
   autoStart = true,
+  maxDuration,
+  onMaxDurationReached,
   onRecordEnd,
   onError,
 }: UseWaveformRecorderOptions = {}): UseWaveformRecorderReturn {
@@ -69,6 +75,9 @@ export function useWaveformRecorder({
   const wavesurferRef = useRef<any>(null);
   const recordRef = useRef<any>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const limitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recordedMsRef = useRef(0);
+  const segmentStartRef = useRef<number | null>(null);
   const isDestroyedRef = useRef(false);
 
   // Store callbacks in refs to avoid dependency issues
@@ -76,6 +85,10 @@ export function useWaveformRecorder({
   const onErrorRef = useRef(onError);
   onRecordEndRef.current = onRecordEnd;
   onErrorRef.current = onError;
+  const maxDurationRef = useRef(maxDuration);
+  const onMaxDurationReachedRef = useRef(onMaxDurationReached);
+  maxDurationRef.current = maxDuration;
+  onMaxDurationReachedRef.current = onMaxDurationReached;
 
   const [recordingState, setRecordingState] = useState<RecordingState>("idle");
   const [duration, setDuration] = useState(0);
@@ -87,13 +100,17 @@ export function useWaveformRecorder({
     [configKey]
   );
 
-  const startTimer = useCallback(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
+  // The 1s display tick restarts on every resume and drops the partial second
+  // before each pause, so the limit is enforced on real recorded time instead.
+  const closeSegment = useCallback(() => {
+    if (limitTimerRef.current) {
+      clearTimeout(limitTimerRef.current);
+      limitTimerRef.current = null;
     }
-    timerRef.current = setInterval(() => {
-      setDuration((prev) => prev + 1);
-    }, 1000);
+    if (segmentStartRef.current !== null) {
+      recordedMsRef.current += performance.now() - segmentStartRef.current;
+      segmentStartRef.current = null;
+    }
   }, []);
 
   const stopTimer = useCallback(() => {
@@ -101,7 +118,44 @@ export function useWaveformRecorder({
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-  }, []);
+    closeSegment();
+  }, [closeSegment]);
+
+  const stopRecording = useCallback(() => {
+    if (!recordRef.current) {
+      return;
+    }
+
+    recordRef.current.stopRecording();
+    setRecordingState("idle");
+    stopTimer();
+    recordedMsRef.current = 0;
+  }, [stopTimer]);
+
+  const startTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
+    timerRef.current = setInterval(() => {
+      setDuration((prev) => prev + 1);
+    }, 1000);
+
+    closeSegment();
+    segmentStartRef.current = performance.now();
+    const limit = maxDurationRef.current;
+    if (!isDurationLimit(limit)) {
+      return;
+    }
+    limitTimerRef.current = setTimeout(
+      () => {
+        limitTimerRef.current = null;
+        stopRecording();
+        setDuration(limit);
+        onMaxDurationReachedRef.current?.();
+      },
+      Math.max(0, limit * MS_PER_SECOND - recordedMsRef.current)
+    );
+  }, [closeSegment, stopRecording]);
 
   const destroy = useCallback(() => {
     if (isDestroyedRef.current) {
@@ -159,16 +213,6 @@ export function useWaveformRecorder({
     setRecordingState("recording");
     startTimer();
   }, [recordingState, startTimer]);
-
-  const stopRecording = useCallback(() => {
-    if (!recordRef.current) {
-      return;
-    }
-
-    recordRef.current.stopRecording();
-    setRecordingState("idle");
-    stopTimer();
-  }, [stopTimer]);
 
   useEffect(() => {
     let isMounted = true;
@@ -229,6 +273,7 @@ export function useWaveformRecorder({
           await record.startRecording();
           setRecordingState("recording");
           setDuration(0);
+          recordedMsRef.current = 0;
           startTimer();
         }
       } catch (error) {

@@ -101,6 +101,33 @@ describe("WaveformRecorder", () => {
       expect(screen.getByText("0:00")).toBeInTheDocument();
     });
 
+    it("shows elapsed and maximum time when maxDuration is set", () => {
+      setHookState({ duration: 5 });
+      render(<WaveformRecorder {...defaultProps} maxDuration={15} />);
+      expect(screen.getByText("0:05 / 0:15")).toBeVisible();
+    });
+
+    it("shows only the elapsed time when maxDuration is not a valid limit", () => {
+      setHookState({ duration: 5 });
+      render(<WaveformRecorder {...defaultProps} maxDuration={0} />);
+      expect(screen.getByText("0:05")).toBeVisible();
+    });
+
+    it("renders a custom icon and label on the primary button", () => {
+      render(
+        <WaveformRecorder
+          {...defaultProps}
+          sendIcon={<svg data-testid="custom-send-icon" />}
+          sendLabel="Concluir gravação"
+        />
+      );
+      const button = screen.getByRole("button", { name: "Concluir gravação" });
+      expect(button).toContainElement(screen.getByTestId("custom-send-icon"));
+      expect(
+        screen.queryByRole("button", { name: "Enviar áudio" })
+      ).not.toBeInTheDocument();
+    });
+
     it("applies custom className to the outer wrapper", () => {
       const { container } = render(
         <WaveformRecorder {...defaultProps} className="custom-recorder" />
@@ -241,6 +268,20 @@ describe("WaveformRecorder", () => {
       render(<WaveformRecorder {...defaultProps} config={config} />);
       expect(mockUseWaveformRecorder).toHaveBeenCalledWith(
         expect.objectContaining({ config })
+      );
+    });
+
+    it("forwards maxDuration and onMaxDurationReached to useWaveformRecorder", () => {
+      const onMaxDurationReached = jest.fn();
+      render(
+        <WaveformRecorder
+          {...defaultProps}
+          maxDuration={15}
+          onMaxDurationReached={onMaxDurationReached}
+        />
+      );
+      expect(mockUseWaveformRecorder).toHaveBeenCalledWith(
+        expect.objectContaining({ maxDuration: 15, onMaxDurationReached })
       );
     });
 
