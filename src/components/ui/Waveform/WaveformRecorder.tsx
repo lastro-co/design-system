@@ -6,14 +6,20 @@ import { cn } from "@/lib/utils";
 import { IconButton } from "../IconButton";
 import { Spinner } from "../Spinner";
 import { useWaveformRecorder } from "./hooks";
-import { formatDuration, type WaveformRecorderProps } from "./types";
+import {
+  formatDuration,
+  isDurationLimit,
+  type WaveformRecorderProps,
+} from "./types";
 
 export function WaveformRecorder({
   config,
   className,
   autoStart = true,
   loading = false,
+  maxDuration,
   onCancel,
+  onMaxDurationReached,
   onSend,
 }: WaveformRecorderProps) {
   const {
@@ -26,6 +32,8 @@ export function WaveformRecorder({
   } = useWaveformRecorder({
     config,
     autoStart,
+    maxDuration,
+    onMaxDurationReached,
     onRecordEnd: onSend,
     onError: () => {
       onCancel();
@@ -51,6 +59,9 @@ export function WaveformRecorder({
 
   const isRecording = recordingState === "recording";
   const isPaused = recordingState === "paused";
+  const timerLabel = isDurationLimit(maxDuration)
+    ? `${formatDuration(duration)} / ${formatDuration(maxDuration)}`
+    : formatDuration(duration);
 
   return (
     <div className={cn("flex flex-1 items-center gap-2", className)}>
@@ -76,7 +87,7 @@ export function WaveformRecorder({
         <div className="min-w-0 flex-1" ref={containerRef} />
 
         <span className="min-w-[40px] shrink-0 text-right font-mono text-gray-600 text-sm">
-          {formatDuration(duration)}
+          {timerLabel}
         </span>
       </div>
 

@@ -50,6 +50,8 @@ jest.mock("wavesurfer.js/dist/plugins/record.esm.js", () => ({
 interface ConsumerProps {
   autoStart?: boolean;
   config?: Record<string, unknown>;
+  maxDuration?: number;
+  onMaxDurationReached?: () => void;
   onRecordEnd?: (blob: Blob) => void;
   onError?: (e: Error) => void;
   onResult?: (r: ReturnType<typeof useWaveformRecorder>) => void;
@@ -58,6 +60,8 @@ interface ConsumerProps {
 function RecorderConsumer({
   autoStart = false,
   config,
+  maxDuration,
+  onMaxDurationReached,
   onRecordEnd,
   onError,
   onResult,
@@ -65,6 +69,8 @@ function RecorderConsumer({
   const result = useWaveformRecorder({
     autoStart,
     config,
+    maxDuration,
+    onMaxDurationReached,
     onRecordEnd,
     onError,
   });
@@ -627,6 +633,187 @@ describe("useWaveformRecorder", () => {
       expect(
         mockRecordInstance.stopMic.mock.invocationCallOrder[0]
       ).toBeLessThan(mockRecordInstance.destroy.mock.invocationCallOrder[0]);
+    });
+  });
+
+  describe("maxDuration", () => {
+    const MAX_DURATION_SECONDS = 15;
+    const MAX_DURATION_MS = 15_000;
+
+    async function renderRecording(props: Omit<ConsumerProps, "autoStart">) {
+      const box = {
+        current: null as ReturnType<typeof useWaveformRecorder> | null,
+      };
+      const view = render(
+        <RecorderConsumer
+          autoStart={true}
+          onResult={(r) => {
+            box.current = r;
+          }}
+          {...props}
+        />
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      if (box.current?.recordingState !== "recording") {
+        throw new Error("expected the recorder to be recording");
+      }
+      return { box, ...view };
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("stops the recording when the limit is reached", async () => {
+      const onMaxDurationReached = jest.fn();
+      const { box } = await renderRecording({
+        maxDuration: MAX_DURATION_SECONDS,
+        onMaxDurationReached,
+      });
+
+      act(() => {
+        jest.advanceTimersByTime(MAX_DURATION_MS - 1);
+      });
+      expect(mockRecordInstance.stopRecording).not.toHaveBeenCalled();
+      expect(onMaxDurationReached).not.toHaveBeenCalled();
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(mockRecordInstance.stopRecording).toHaveBeenCalledTimes(1);
+      expect(onMaxDurationReached).toHaveBeenCalledTimes(1);
+      expect(box.current?.recordingState).toBe("idle");
+      expect(box.current?.duration).toBe(MAX_DURATION_SECONDS);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("delivers the blob through onRecordEnd after stopping at the limit", async () => {
+      const onRecordEnd = jest.fn();
+      await renderRecording({ maxDuration: MAX_DURATION_SECONDS, onRecordEnd });
+
+      act(() => {
+        jest.advanceTimersByTime(MAX_DURATION_MS);
+      });
+      const blob = new Blob(["audio-data"], { type: "audio/webm" });
+      act(() => {
+        mockRecordInstance._emit("record-end", blob);
+      });
+
+      expect(onRecordEnd).toHaveBeenCalledWith(blob);
+    });
+
+    it("never stops on its own when maxDuration is not set", async () => {
+      const { box } = await renderRecording({});
+
+      act(() => {
+        jest.advanceTimersByTime(MAX_DURATION_MS * 4);
+      });
+
+      expect(mockRecordInstance.stopRecording).not.toHaveBeenCalled();
+      expect(box.current?.recordingState).toBe("recording");
+      expect(box.current?.duration).toBe(MAX_DURATION_SECONDS * 4);
+      expect(jest.getTimerCount()).toBe(1);
+    });
+
+    it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+      "ignores %p as a limit",
+      async (maxDuration) => {
+        await renderRecording({ maxDuration });
+
+        act(() => {
+          jest.advanceTimersByTime(MAX_DURATION_MS);
+        });
+
+        expect(mockRecordInstance.stopRecording).not.toHaveBeenCalled();
+      }
+    );
+
+    it("clears the limit timer when the recording is stopped before the limit", async () => {
+      const onMaxDurationReached = jest.fn();
+      const { box } = await renderRecording({
+        maxDuration: MAX_DURATION_SECONDS,
+        onMaxDurationReached,
+      });
+
+      act(() => {
+        jest.advanceTimersByTime(MAX_DURATION_MS / 3);
+      });
+      act(() => {
+        box.current?.stopRecording();
+      });
+      expect(jest.getTimerCount()).toBe(0);
+
+      act(() => {
+        jest.advanceTimersByTime(MAX_DURATION_MS);
+      });
+      expect(mockRecordInstance.stopRecording).toHaveBeenCalledTimes(1);
+      expect(onMaxDurationReached).not.toHaveBeenCalled();
+    });
+
+    it("clears the limit timer on unmount", async () => {
+      const onMaxDurationReached = jest.fn();
+      const { unmount } = await renderRecording({
+        maxDuration: MAX_DURATION_SECONDS,
+        onMaxDurationReached,
+      });
+
+      unmount();
+      expect(jest.getTimerCount()).toBe(0);
+
+      jest.advanceTimersByTime(MAX_DURATION_MS);
+      expect(mockRecordInstance.stopRecording).not.toHaveBeenCalled();
+      expect(onMaxDurationReached).not.toHaveBeenCalled();
+    });
+
+    it("clears the limit timer on destroy", async () => {
+      const { box } = await renderRecording({
+        maxDuration: MAX_DURATION_SECONDS,
+      });
+
+      act(() => {
+        box.current?.destroy();
+      });
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("does not count paused time and keeps sub-second progress across pauses", async () => {
+      const PAUSE_AT_MS = 4500;
+      const { box } = await renderRecording({
+        maxDuration: MAX_DURATION_SECONDS,
+      });
+
+      act(() => {
+        jest.advanceTimersByTime(PAUSE_AT_MS);
+      });
+      act(() => {
+        box.current?.pauseRecording();
+      });
+      expect(jest.getTimerCount()).toBe(0);
+
+      act(() => {
+        jest.advanceTimersByTime(MAX_DURATION_MS * 2);
+      });
+      expect(mockRecordInstance.stopRecording).not.toHaveBeenCalled();
+
+      act(() => {
+        box.current?.resumeRecording();
+      });
+      act(() => {
+        jest.advanceTimersByTime(MAX_DURATION_MS - PAUSE_AT_MS - 1);
+      });
+      expect(mockRecordInstance.stopRecording).not.toHaveBeenCalled();
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(mockRecordInstance.stopRecording).toHaveBeenCalledTimes(1);
+      expect(box.current?.duration).toBe(MAX_DURATION_SECONDS);
     });
   });
 

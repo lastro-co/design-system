@@ -23,6 +23,11 @@ const meta: Meta<typeof WaveformRecorder> = {
       control: "boolean",
       description: "Whether the audio is being sent/uploaded",
     },
+    maxDuration: {
+      control: "number",
+      description:
+        "Maximum recording length in seconds. Recording stops and onSend fires on reaching it",
+    },
     className: {
       control: "text",
       description: "Additional CSS classes",
@@ -62,6 +67,16 @@ export const Loading: Story = {
   args: {
     autoStart: true,
     loading: true,
+    onCancel: noop,
+    onSend: noopBlob,
+  },
+};
+
+export const MaxDuration: Story = {
+  args: {
+    autoStart: true,
+    loading: false,
+    maxDuration: 15,
     onCancel: noop,
     onSend: noopBlob,
   },

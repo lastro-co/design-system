@@ -13,6 +13,14 @@ export function formatDuration(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+export function isDurationLimit(
+  maxDuration: number | undefined
+): maxDuration is number {
+  return (
+    maxDuration !== undefined && Number.isFinite(maxDuration) && maxDuration > 0
+  );
+}
+
 export interface WaveformConfig {
   height?: number;
   waveColor?: string;
@@ -43,6 +51,14 @@ export interface WaveformRecorderProps extends WaveformProps {
   autoStart?: boolean;
   /** Whether the audio is being sent/uploaded */
   loading?: boolean;
+  /**
+   * Maximum recording length in seconds. On reaching it the recording stops
+   * exactly as if the send button had been pressed, so `onSend` receives the
+   * blob. Paused time does not count. Omit for no limit.
+   */
+  maxDuration?: number;
+  /** Called right before `onSend` when the stop came from `maxDuration` */
+  onMaxDurationReached?: () => void;
 }
 
 export interface WaveformPlayerProps extends WaveformProps {
