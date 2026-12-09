@@ -48,6 +48,9 @@ const iconButtonVariants = cva(
         // translucent control over media (e.g. prev/next on a preview)
         overlay:
           "border border-gray-200 bg-white/40 text-gray-700 backdrop-blur-[2px] hover:bg-white/70 active:bg-white/70 disabled:bg-white/40",
+        // `overlay` for a dark backdrop: a control over a full-screen photo
+        overlayDark:
+          "border-0 bg-black/40 text-white hover:bg-black/60 active:bg-black/60 disabled:bg-black/40",
       },
     },
     compoundVariants: [

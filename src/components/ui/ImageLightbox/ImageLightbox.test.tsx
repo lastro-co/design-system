@@ -286,6 +286,14 @@ describe("ImageLightbox", () => {
     });
   });
   describe("navigation and actions", () => {
+    it("should paint its controls with the overlayDark variant", () => {
+      renderLightbox({ onNext: jest.fn(), onPrevious: jest.fn() });
+
+      for (const name of ["Fechar", "Imagem anterior", "Próxima imagem"]) {
+        expect(screen.getByRole("button", { name })).toHaveClass("bg-black/40");
+      }
+    });
+
     it("should render no navigation controls without the handlers", () => {
       renderLightbox();
 

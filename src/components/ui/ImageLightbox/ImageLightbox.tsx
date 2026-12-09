@@ -219,10 +219,9 @@ export function ImageLightbox({
               {closeButton ?? (
                 <IconButton
                   aria-label="Fechar"
-                  className="bg-black/40 text-white hover:bg-black/60"
                   shape="circular"
                   size="medium"
-                  variant="ghost"
+                  variant="overlayDark"
                 >
                   <XIcon className="size-5" />
                 </IconButton>
@@ -233,11 +232,10 @@ export function ImageLightbox({
             <div className="-translate-y-1/2 absolute top-1/2 left-4 z-10">
               <IconButton
                 aria-label="Imagem anterior"
-                className="bg-black/40 text-white hover:bg-black/60"
                 onClick={onPrevious}
                 shape="circular"
                 size="medium"
-                variant="ghost"
+                variant="overlayDark"
               >
                 <ChevronLeftIcon className="size-5" />
               </IconButton>
@@ -247,11 +245,10 @@ export function ImageLightbox({
             <div className="-translate-y-1/2 absolute top-1/2 right-4 z-10">
               <IconButton
                 aria-label="Próxima imagem"
-                className="bg-black/40 text-white hover:bg-black/60"
                 onClick={onNext}
                 shape="circular"
                 size="medium"
-                variant="ghost"
+                variant="overlayDark"
               >
                 <ChevronRightIcon className="size-5" />
               </IconButton>
