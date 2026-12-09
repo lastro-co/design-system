@@ -1,5 +1,7 @@
 import type { ComponentProps } from "react";
+import { XIcon } from "@/components/icons.v2";
 import { fireEvent, render, screen, userEvent } from "@/tests/app-test-utils";
+import { IconButton } from "../IconButton";
 import { ImageLightbox } from ".";
 
 const SCALE_REGEX = /scale\(([\d.]+)\)/;
@@ -281,6 +283,79 @@ describe("ImageLightbox", () => {
       expect(
         getScale(screen.getByRole("button", { name: "Ampliar imagem" }))
       ).toBe(1);
+    });
+  });
+  describe("navigation and actions", () => {
+    it("should render no navigation controls without the handlers", () => {
+      renderLightbox();
+
+      expect(
+        screen.queryByRole("button", { name: "Imagem anterior" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Próxima imagem" })
+      ).not.toBeInTheDocument();
+    });
+
+    it("should step to the previous image on click", async () => {
+      const onPrevious = jest.fn();
+      renderLightbox({ onPrevious });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Imagem anterior" })
+      );
+
+      expect(onPrevious).toHaveBeenCalledTimes(1);
+    });
+
+    it("should step to the next image on click", async () => {
+      const onNext = jest.fn();
+      renderLightbox({ onNext });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Próxima imagem" })
+      );
+
+      expect(onNext).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the lightbox open when stepping", async () => {
+      const { onOpenChange } = renderLightbox({ onNext: jest.fn() });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Próxima imagem" })
+      );
+
+      expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    });
+
+    it("should step with the arrow keys", () => {
+      const onPrevious = jest.fn();
+      const onNext = jest.fn();
+      renderLightbox({ onPrevious, onNext });
+      const dialog = screen.getByRole("dialog");
+
+      fireEvent.keyDown(dialog, { key: "ArrowLeft" });
+      fireEvent.keyDown(dialog, { key: "ArrowRight" });
+
+      expect(onPrevious).toHaveBeenCalledTimes(1);
+      expect(onNext).toHaveBeenCalledTimes(1);
+    });
+
+    it("should render the actions beside the close button, without closing", async () => {
+      const onDownload = jest.fn();
+      const { onOpenChange } = renderLightbox({
+        actions: (
+          <IconButton aria-label="Baixar" onClick={onDownload}>
+            <XIcon className="size-5" />
+          </IconButton>
+        ),
+      });
+
+      await userEvent.click(screen.getByRole("button", { name: "Baixar" }));
+
+      expect(onDownload).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
   });
 });

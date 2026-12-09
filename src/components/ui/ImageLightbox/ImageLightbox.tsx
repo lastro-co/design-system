@@ -3,7 +3,11 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type * as React from "react";
 import { useEffect, useState } from "react";
-import { XIcon } from "@/components/icons.v2";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  XIcon,
+} from "@/components/icons.v2";
 import { cn } from "@/lib/utils";
 import { IconButton } from "../IconButton";
 
@@ -36,6 +40,27 @@ export interface ImageLightboxProps {
    * ghost IconButton with the XIcon.
    */
   closeButton?: React.ReactElement;
+  /**
+   * Shows a "previous" control on the left edge and runs this on click or on
+   * the Left arrow key. Leave it out when there is nothing before this image:
+   * the control is not rendered.
+   */
+  onPrevious?: () => void;
+  /**
+   * Shows a "next" control on the right edge and runs this on click or on the
+   * Right arrow key. Leave it out when there is nothing after this image.
+   */
+  onNext?: () => void;
+  /**
+   * Controls beside the close button (a download, say). They are not wrapped
+   * in the dialog Close slot, so clicking one keeps the lightbox open.
+   */
+  actions?: React.ReactNode;
+  /**
+   * Where to portal the lightbox. Defaults to `document.body`; pass the host
+   * element when the app runs inside one (an iframe or a shadow root).
+   */
+  container?: HTMLElement | null;
 }
 
 interface Transform {
@@ -96,6 +121,10 @@ export function ImageLightbox({
   className,
   overlayClassName,
   closeButton,
+  onPrevious,
+  onNext,
+  actions,
+  container: portalContainer,
 }: ImageLightboxProps) {
   // Callback-ref state: the Radix portal mounts the content a commit after
   // this component mounts, so a plain ref would be null in the effect below.
@@ -142,6 +171,18 @@ export function ImageLightbox({
     setTransform((prev) => zoomTo(prev, point, CLICK_ZOOM, maxZoom));
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft" && onPrevious) {
+      event.preventDefault();
+      onPrevious();
+      return;
+    }
+    if (event.key === "ArrowRight" && onNext) {
+      event.preventDefault();
+      onNext();
+    }
+  };
+
   const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) {
       onOpenChange(false);
@@ -150,7 +191,10 @@ export function ImageLightbox({
 
   return (
     <DialogPrimitive.Root onOpenChange={onOpenChange} open={open}>
-      <DialogPrimitive.Portal data-slot="image-lightbox-portal">
+      <DialogPrimitive.Portal
+        container={portalContainer}
+        data-slot="image-lightbox-portal"
+      >
         <DialogPrimitive.Overlay
           className={cn(
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/80 data-[state=closed]:animate-out data-[state=open]:animate-in",
@@ -163,12 +207,14 @@ export function ImageLightbox({
           className="data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 z-50 flex items-center justify-center overflow-hidden duration-200 focus-visible:outline-none data-[state=closed]:animate-out data-[state=open]:animate-in"
           data-slot="image-lightbox-content"
           onClick={handleBackdropClick}
+          onKeyDown={handleKeyDown}
           ref={setContainer}
         >
           <DialogPrimitive.Title className="sr-only">
             {alt}
           </DialogPrimitive.Title>
-          <div className="absolute top-4 right-4 z-10">
+          <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+            {actions}
             <DialogPrimitive.Close asChild>
               {closeButton ?? (
                 <IconButton
@@ -183,6 +229,34 @@ export function ImageLightbox({
               )}
             </DialogPrimitive.Close>
           </div>
+          {onPrevious && (
+            <div className="-translate-y-1/2 absolute top-1/2 left-4 z-10">
+              <IconButton
+                aria-label="Imagem anterior"
+                className="bg-black/40 text-white hover:bg-black/60"
+                onClick={onPrevious}
+                shape="circular"
+                size="medium"
+                variant="ghost"
+              >
+                <ChevronLeftIcon className="size-5" />
+              </IconButton>
+            </div>
+          )}
+          {onNext && (
+            <div className="-translate-y-1/2 absolute top-1/2 right-4 z-10">
+              <IconButton
+                aria-label="Próxima imagem"
+                className="bg-black/40 text-white hover:bg-black/60"
+                onClick={onNext}
+                shape="circular"
+                size="medium"
+                variant="ghost"
+              >
+                <ChevronRightIcon className="size-5" />
+              </IconButton>
+            </div>
+          )}
           <button
             aria-label={isZoomed ? "Reduzir imagem" : "Ampliar imagem"}
             className={cn(
