@@ -42,7 +42,11 @@ export {
   CardHeader,
   CardTitle,
 } from "./Card";
-export { Checkbox } from "./Checkbox";
+export {
+  Checkbox,
+  type CheckboxProps,
+  checkboxVariants,
+} from "./Checkbox";
 export type { ColorPickerPanelProps, ColorPickerProps } from "./ColorPicker";
 export { ColorPicker, ColorPickerPanel } from "./ColorPicker";
 export {

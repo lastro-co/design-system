@@ -90,8 +90,40 @@ describe("Checkbox", () => {
     expect(checkbox).toHaveAttribute("aria-invalid");
   });
 
+  it("uses the gray border and the purple-800 check by default", () => {
+    render(<Checkbox checked />);
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toHaveClass("border-gray-600");
+    expect(checkbox).toHaveClass("data-[state=checked]:bg-purple-800");
+    expect(checkbox).not.toHaveClass("border-white");
+  });
+
+  it("uses a white border and the purple-400 check when inverted", () => {
+    render(<Checkbox variant="inverted" />);
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toHaveClass("border-white");
+    expect(checkbox).toHaveClass("data-[state=checked]:bg-purple-400");
+    expect(checkbox).not.toHaveClass("border-gray-600");
+  });
+
+  it("paints the inverted indicator in purple-400", () => {
+    render(<Checkbox checked variant="inverted" />);
+    const indicator = screen
+      .getByRole("checkbox")
+      .querySelector('[data-slot="checkbox-indicator"]');
+    expect(indicator).toHaveClass("bg-purple-400");
+  });
+
+  it("keeps a custom className alongside the variant classes", () => {
+    render(<Checkbox className="custom-test-class" variant="inverted" />);
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toHaveClass("custom-test-class");
+    expect(checkbox).toHaveClass("border-white");
+  });
+
   it("exports from index", () => {
     const exports = require("./index");
     expect(exports.Checkbox).toBeDefined();
+    expect(exports.checkboxVariants).toBeDefined();
   });
 });
