@@ -26,6 +26,12 @@ const meta: Meta<typeof Checkbox> = {
       control: "text",
       description: "Additional CSS classes to apply",
     },
+    variant: {
+      control: "radio",
+      options: ["default", "inverted"],
+      description:
+        "Use inverted on photos, videos or any dark surface: white border, purple-400 check",
+    },
     onCheckedChange: {
       action: "checked changed",
       description: "Callback fired when the checked state changes",
@@ -46,6 +52,17 @@ export const Default: Story = {
       >
         Checkbox
       </label>
+    </div>
+  ),
+};
+
+export const Inverted: Story = {
+  args: { variant: "inverted" },
+  render: (args) => (
+    <div className="flex items-center gap-4 rounded-xl bg-gray-900 p-6">
+      <Checkbox id="inverted-unchecked" {...args} />
+      <Checkbox checked id="inverted-checked" {...args} />
+      <Checkbox disabled id="inverted-disabled" {...args} />
     </div>
   ),
 };
