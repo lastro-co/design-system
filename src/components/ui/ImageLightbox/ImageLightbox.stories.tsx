@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { XIcon } from "@/components/icons.v2";
+import { DownloadIcon, XIcon } from "@/components/icons.v2";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
 import { ImageLightbox } from "./ImageLightbox";
@@ -81,4 +81,44 @@ function CustomizedDemo() {
 
 export const CustomOverlayAndCloseButton: Story = {
   render: () => <CustomizedDemo />,
+};
+
+const GALLERY = [SAMPLE_IMAGE, PORTRAIT_IMAGE];
+
+function GalleryDemo() {
+  const [index, setIndex] = useState<number | null>(null);
+  const image = index === null ? null : GALLERY[index];
+
+  return (
+    <>
+      <Button onClick={() => setIndex(0)}>Abrir galeria</Button>
+      {image && index !== null && (
+        <ImageLightbox
+          actions={
+            <IconButton
+              aria-label="Baixar"
+              className="bg-black/40 text-white hover:bg-black/60"
+              shape="circular"
+              variant="ghost"
+            >
+              <DownloadIcon className="size-5" />
+            </IconButton>
+          }
+          alt={`Imagem ${index + 1} de ${GALLERY.length}`}
+          onNext={
+            index < GALLERY.length - 1 ? () => setIndex(index + 1) : undefined
+          }
+          onOpenChange={(open) => setIndex(open ? index : null)}
+          onPrevious={index > 0 ? () => setIndex(index - 1) : undefined}
+          open
+          src={image}
+        />
+      )}
+    </>
+  );
+}
+
+/** Navegação entre imagens e um botão de download ao lado do fechar. */
+export const GalleryWithNavigation: Story = {
+  render: () => <GalleryDemo />,
 };
