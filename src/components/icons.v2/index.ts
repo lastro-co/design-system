@@ -65,6 +65,7 @@ export {
   FileText as FileTextIcon,
   FileUp as FileUpIcon,
   Flame as FlameIcon,
+  FolderOpenDot as FolderOpenDotIcon,
   Forward as ForwardIcon,
   Globe as GlobeIcon,
   GlobeX as GlobeXIcon,
