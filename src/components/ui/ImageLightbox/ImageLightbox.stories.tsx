@@ -8,6 +8,9 @@ import { ImageLightbox } from "./ImageLightbox";
 const SAMPLE_IMAGE =
   "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600&h=1200&fit=crop";
 
+const SAMPLE_VIDEO =
+  "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+
 const PORTRAIT_IMAGE =
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&h=1600&fit=crop";
 
@@ -121,4 +124,26 @@ function GalleryDemo() {
 /** Navegação entre imagens e um botão de download ao lado do fechar. */
 export const GalleryWithNavigation: Story = {
   render: () => <GalleryDemo />,
+};
+
+function VideoDemo() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Abrir vídeo</Button>
+      <ImageLightbox
+        alt="Vídeo do imóvel"
+        kind="video"
+        onOpenChange={setOpen}
+        open={open}
+        src={SAMPLE_VIDEO}
+      />
+    </>
+  );
+}
+
+/** Um vídeo ocupa a mesma tela cheia da imagem, com os controles do navegador. */
+export const Video: Story = {
+  render: () => <VideoDemo />,
 };
