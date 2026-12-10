@@ -16,8 +16,16 @@ const CLICK_ZOOM = 2.5;
 const WHEEL_ZOOM_INTENSITY = 0.002;
 
 export interface ImageLightboxProps {
-  /** Image source URL */
+  /** Image or video source URL */
   src: string;
+  /**
+   * What `src` points at. A video plays in place with the browser's own
+   * controls, at the same full screen size as an image, and is not zoomable.
+   * Defaults to an image.
+   */
+  kind?: "image" | "video";
+  /** Poster of a video, shown while it loads. Ignored by an image. */
+  poster?: string;
   /** Alt text for the image (also used as the accessible dialog title) */
   alt: string;
   /** Whether the lightbox is open (controlled) */
@@ -26,7 +34,7 @@ export interface ImageLightboxProps {
   onOpenChange: (open: boolean) => void;
   /** Maximum zoom level (default: 4) */
   maxZoom?: number;
-  /** Additional CSS classes for the image */
+  /** Additional CSS classes for the image or the video */
   className?: string;
   /**
    * Additional CSS classes for the backdrop overlay — use it to change the
@@ -109,11 +117,15 @@ function getPointFromCenter(clientX: number, clientY: number) {
 }
 
 /**
- * Fullscreen image viewer: the image opens at full screen height and can be
- * zoomed by clicking it or with the mouse wheel (cursor-anchored zoom).
+ * Fullscreen viewer: the image opens at full screen height and can be zoomed
+ * by clicking it or with the mouse wheel (cursor-anchored zoom). With
+ * `kind="video"` the same screen plays the video instead, with the browser's
+ * controls and no zoom.
  */
 export function ImageLightbox({
   src,
+  kind = "image",
+  poster,
   alt,
   open,
   onOpenChange,
@@ -139,7 +151,7 @@ export function ImageLightbox({
   }, [open]);
 
   useEffect(() => {
-    if (!container) {
+    if (!container || kind === "video") {
       return;
     }
 
@@ -160,7 +172,7 @@ export function ImageLightbox({
 
     container.addEventListener("wheel", handleWheel, { passive: false });
     return () => container.removeEventListener("wheel", handleWheel);
-  }, [container, maxZoom]);
+  }, [container, maxZoom, kind]);
 
   const handleImageClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (isZoomed) {
@@ -231,7 +243,9 @@ export function ImageLightbox({
           {onPrevious && (
             <div className="-translate-y-1/2 absolute top-1/2 left-4 z-10">
               <IconButton
-                aria-label="Imagem anterior"
+                aria-label={
+                  kind === "video" ? "Vídeo anterior" : "Imagem anterior"
+                }
                 onClick={onPrevious}
                 shape="circular"
                 size="medium"
@@ -244,7 +258,9 @@ export function ImageLightbox({
           {onNext && (
             <div className="-translate-y-1/2 absolute top-1/2 right-4 z-10">
               <IconButton
-                aria-label="Próxima imagem"
+                aria-label={
+                  kind === "video" ? "Próximo vídeo" : "Próxima imagem"
+                }
                 onClick={onNext}
                 shape="circular"
                 size="medium"
@@ -254,28 +270,40 @@ export function ImageLightbox({
               </IconButton>
             </div>
           )}
-          <button
-            aria-label={isZoomed ? "Reduzir imagem" : "Ampliar imagem"}
-            className={cn(
-              "flex h-full max-w-full items-center justify-center transition-transform duration-200 ease-out will-change-transform focus-visible:outline-none",
-              isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
-            )}
-            onClick={handleImageClick}
-            style={{
-              transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-            }}
-            type="button"
-          >
-            <img
-              alt={alt}
-              className={cn(
-                "pointer-events-none h-full max-w-full select-none object-contain",
-                className
-              )}
-              draggable={false}
+          {kind === "video" ? (
+            // biome-ignore lint/a11y/useMediaCaption: the chat has no captions for the media people send
+            <video
+              className={cn("h-full max-w-full object-contain", className)}
+              controls
+              poster={poster}
               src={src}
-            />
-          </button>
+            >
+              {alt}
+            </video>
+          ) : (
+            <button
+              aria-label={isZoomed ? "Reduzir imagem" : "Ampliar imagem"}
+              className={cn(
+                "flex h-full max-w-full items-center justify-center transition-transform duration-200 ease-out will-change-transform focus-visible:outline-none",
+                isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+              )}
+              onClick={handleImageClick}
+              style={{
+                transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+              }}
+              type="button"
+            >
+              <img
+                alt={alt}
+                className={cn(
+                  "pointer-events-none h-full max-w-full select-none object-contain",
+                  className
+                )}
+                draggable={false}
+                src={src}
+              />
+            </button>
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

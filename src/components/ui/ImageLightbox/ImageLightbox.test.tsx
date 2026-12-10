@@ -366,4 +366,44 @@ describe("ImageLightbox", () => {
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
     });
   });
+  describe("video", () => {
+    it("should play the video in place of the image, at the same size", () => {
+      renderLightbox({
+        kind: "video",
+        src: "/clip.mp4",
+        poster: "/clip.jpg",
+      });
+      const video = document.querySelector("video");
+
+      expect(video).toHaveAttribute("src", "/clip.mp4");
+      expect(video).toHaveAttribute("poster", "/clip.jpg");
+      expect(video).toHaveAttribute("controls");
+      expect(document.querySelector("img")).not.toBeInTheDocument();
+    });
+
+    it("should not zoom a video", () => {
+      renderLightbox({ kind: "video", src: "/clip.mp4" });
+
+      expect(
+        screen.queryByRole("button", { name: "Ampliar imagem" })
+      ).not.toBeInTheDocument();
+      expect(document.querySelector("video")?.style.transform).toBe("");
+    });
+
+    it("should name the stepping controls after the video", () => {
+      renderLightbox({
+        kind: "video",
+        src: "/clip.mp4",
+        onPrevious: jest.fn(),
+        onNext: jest.fn(),
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Vídeo anterior" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Próximo vídeo" })
+      ).toBeInTheDocument();
+    });
+  });
 });
