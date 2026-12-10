@@ -42,6 +42,7 @@ const meta: Meta<typeof IconButton> = {
         "chip",
         "chipSelected",
         "overlay",
+        "overlayDark",
       ],
       description: "IconButton visual style variant",
     },
@@ -141,6 +142,7 @@ const VARIANTS = [
   "chip",
   "chipSelected",
   "overlay",
+  "overlayDark",
 ] as const;
 
 export const AllVariants = {
