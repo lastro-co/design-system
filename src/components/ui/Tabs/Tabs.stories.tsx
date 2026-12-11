@@ -1,5 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import {
+  BellIcon,
+  BlocksIcon,
+  HomeIcon,
+  UsersIcon,
+} from "@/components/icons.v2";
 import { Tabs } from "./Tabs";
 
 const meta: Meta<typeof Tabs> = {
@@ -13,7 +19,8 @@ const meta: Meta<typeof Tabs> = {
   argTypes: {
     items: {
       control: "object",
-      description: "Array of tab items with value and label",
+      description:
+        "Array of tab items with value and label, plus an optional decorative icon (left of the label) and badge (right)",
     },
     value: {
       control: "text",
@@ -99,5 +106,58 @@ export const WithBadgeVariants: Story = {
       },
     ],
     value: "usuarios",
+  },
+};
+
+export const WithIcon: Story = {
+  render: TabsWithState,
+  args: {
+    items: [
+      { value: "inicio", label: "Início", icon: <HomeIcon /> },
+      { value: "equipes", label: "Equipes", icon: <UsersIcon /> },
+      { value: "alertas", label: "Alertas", icon: <BellIcon /> },
+      { value: "outros", label: "Sem ícone" },
+    ],
+    value: "inicio",
+  },
+};
+
+const PROVIDER_IMAGE_SIZE = 16;
+
+const providerImage = (fill: string) => (
+  <img
+    alt=""
+    height={PROVIDER_IMAGE_SIZE}
+    src={`data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="${fill}"/></svg>`
+    )}`}
+    width={PROVIDER_IMAGE_SIZE}
+  />
+);
+
+export const WithIconAndBadge: Story = {
+  render: TabsWithState,
+  args: {
+    items: [
+      {
+        value: "claude",
+        label: "Claude",
+        icon: providerImage("orange"),
+        badge: { text: "Conectado", color: "green" },
+      },
+      {
+        value: "chatgpt",
+        label: "ChatGPT",
+        icon: providerImage("teal"),
+        badge: { text: "Não conectado", color: "gray" },
+      },
+      {
+        value: "outros",
+        label: "Outros agentes",
+        icon: <BlocksIcon />,
+        badge: { text: "Não conectado", color: "gray" },
+      },
+    ],
+    value: "claude",
   },
 };
