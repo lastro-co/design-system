@@ -34,6 +34,13 @@ type TabBadge = { text: string } & Pick<
 interface TabItem {
   value: string;
   label: string;
+  /**
+   * Decorative glyph or image shown to the left of the label, hidden from
+   * assistive tech: the label alone names the tab. An SVG is sized to 16px;
+   * an image keeps its own size and colors and should not exceed 24px, the
+   * line height of the label.
+   */
+  icon?: React.ReactNode;
   /** String renders the legacy outlined pill; object renders the DS `Badge`. */
   badge?: string | TabBadge;
 }
@@ -76,6 +83,15 @@ function Tabs({ items, value, onValueChange, className, ...props }: TabsProps) {
           onClick={() => onValueChange(item.value)}
           type="button"
         >
+          {item.icon ? (
+            <span
+              aria-hidden="true"
+              className="inline-flex shrink-0 items-center [&_svg]:size-4 [&_svg]:shrink-0"
+              data-slot="tab-icon"
+            >
+              {item.icon}
+            </span>
+          ) : null}
           {item.label}
           {item.badge && renderTabBadge(item.badge)}
           {value === item.value && (
