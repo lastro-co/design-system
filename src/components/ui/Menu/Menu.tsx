@@ -383,7 +383,7 @@ function Menu({
         <TooltipProvider delayDuration={0}>
           <aside
             className={cn(
-              "shrink-0 overflow-hidden border-gray-300 border-r bg-white transition-all duration-300 ease-in-out",
+              "shrink-0 overflow-hidden border-gray-200 border-r bg-white transition-all duration-300 ease-in-out",
               className
             )}
             data-slot="menu"

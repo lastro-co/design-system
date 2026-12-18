@@ -796,6 +796,12 @@ describe("Menu", () => {
       expect(wrapper).toHaveClass("mx-auto", "w-12", "pt-2", "pb-3");
       expect(wrapper?.firstElementChild).toHaveClass("bg-gray-200");
     });
+
+    it("the rail edge uses the card border color, gray-200", () => {
+      const { container } = render(<Menu />);
+      const aside = container.querySelector('[data-slot="menu"]');
+      expect(aside).toHaveClass("border-r", "border-gray-200");
+    });
   });
 
   /* ------------------------------------------------------------------ */
